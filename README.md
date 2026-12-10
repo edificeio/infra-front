@@ -6,7 +6,7 @@
 * Description : framework frontend AngularJS Edifice.
 
 
-# infra-front : Open Digital Education Framework
+# infra-front : Edifice Framework
 
 infra-front is the Edifice frontend framework. 
 It is written in typescript and it provides features and components to build and run Edifice applications :
