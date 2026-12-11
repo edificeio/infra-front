@@ -75,6 +75,21 @@ publish () {
   docker-compose run --rm -u "$USER_UID:$GROUP_GID" node sh -c "pnpm publish --no-git-checks --tag $LOCAL_BRANCH"
 }
 
+# Second publication of the same build on Nexus, under the new @edifice.io name
+# (ENABLING-1454). Runs after publish(), which has already prepared dist/.
+# nexus-rename.js is a Jenkins managed file copied next to package.json by the
+# Jenkinsfile; it rewrites the name, turns entcore-toolkit into an alias of
+# @edifice.io/toolkit, and keeps the original in package.json.npmjs.
+publishNexusNpm () {
+  LOCAL_BRANCH=`echo $GIT_BRANCH | sed -e "s|origin/||g"`
+  docker-compose run --rm -u "$USER_UID:$GROUP_GID" node sh -c "node nexus-rename.js" || return 1
+  docker-compose run --rm -u "$USER_UID:$GROUP_GID" -e NPM_TOKEN node sh -c "pnpm publish --no-git-checks --ignore-scripts --tag $LOCAL_BRANCH"
+  local status=$?
+  # Always give the workspace its npmjs package.json back
+  docker-compose run --rm -u "$USER_UID:$GROUP_GID" node sh -c "node nexus-rename.js --restore"
+  return $status
+}
+
 for param in "$@"
 do
   case $param in
@@ -95,6 +110,9 @@ do
       ;;
     publish)
       publish
+      ;;
+    publishNexusNpm)
+      publishNexusNpm
       ;;
     *)
       echo "Invalid argument : $param"
