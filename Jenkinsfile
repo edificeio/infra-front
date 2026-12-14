@@ -23,7 +23,7 @@ pipeline {
         }
       }
       // TODO(ENABLING-1454): make Nexus blocking once consumers read @edifice.io/infra-front from it
-      // Requires @edifice.io/toolkit on Nexus with the same dist-tag (internal alias)
+      // Consumers need @edifice.io/toolkit on Nexus for the aliased spec; publishing does not check it
       stage('Publish Nexus') {
         steps {
           // Transition: a Nexus failure marks the build unstable without undoing npmjs
@@ -40,6 +40,13 @@ pipeline {
                 sh 'set +x; export NPM_TOKEN=$(printf "%s:%s" "$NEXUS_NPM_USR" "$NEXUS_NPM_PSW" | base64 | tr -d "\\n") && ./build.sh publishNexusNpm'
               }
             }
+          }
+        }
+        post {
+          always {
+            // The Nexus .npmrc reads ${NPM_TOKEN}: left in the workspace, it breaks the next
+            // build's yarn install (yarn 1 fails on an undefined variable), npmjs included
+            sh 'rm -f .npmrc nexus-rename.js'
           }
         }
       }
