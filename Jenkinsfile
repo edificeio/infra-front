@@ -6,6 +6,8 @@ pipeline {
       stage('Init') {
         steps {
           checkout scm
+          // .npmrc is untracked: drop any copy left by an interrupted Nexus publish
+          sh 'rm -f .npmrc nexus-rename.js package.json.npmjs'
           sh './build.sh clean init'
         }
       }
@@ -25,6 +27,14 @@ pipeline {
       // TODO(ENABLING-1454): make Nexus blocking once consumers read @edifice.io/infra-front from it
       // Consumers need @edifice.io/toolkit on Nexus for the aliased spec; publishing does not check it
       stage('Publish Nexus') {
+        // TODO(ENABLING-1454): drop once Nexus holds the toolkit versions these branches
+        // depend on (2.0.0 for master, ^1.0.0 for develop-integration): until then their
+        // package would publish fine but could not be installed
+        when {
+          expression {
+            return !((env.GIT_BRANCH ?: '').replaceFirst('^origin/', '') in ['master', 'develop-integration'])
+          }
+        }
         steps {
           // Transition: a Nexus failure marks the build unstable without undoing npmjs
           catchError(buildResult: 'UNSTABLE', stageResult: 'FAILURE') {
@@ -46,7 +56,7 @@ pipeline {
           always {
             // The Nexus .npmrc reads ${NPM_TOKEN}: left in the workspace, it breaks the next
             // build's yarn install (yarn 1 fails on an undefined variable), npmjs included
-            sh 'rm -f .npmrc nexus-rename.js'
+            sh 'rm -f .npmrc nexus-rename.js package.json.npmjs'
           }
         }
       }
