@@ -27,7 +27,7 @@ Install and configure the following projects in the same root directory.
 ### 1. ENT Core
 
 ```bash
-git clone git@github.com:entcore/entcore.git
+git clone git@github.com:edificeio/entcore.git
 ./build.sh install
 ```
 
@@ -42,10 +42,10 @@ In `docker-compose.yml` add the following volume mapping for `node` container :
 ### 3. infra-front
 
 ```bash
-git clone git@github.com:entcore/infra-front.git
+git clone git@github.com:edificeio/infra-front.git
 ```
 
-In `docker-compose.yml` add the same (than in Springboard) volume mapping for `node` container :
+`./build.sh watch` mounts `../yourSpringboard` in the `node` container by itself. `./build.sh install` does not: for it to copy the build into the springboard, add the same (than in Springboard) volume mapping for `node` container in `docker-compose.yml` :
 
 ```bash
 ../yourSpringboard:/home/node/yourSpringboard
@@ -53,7 +53,7 @@ In `docker-compose.yml` add the same (than in Springboard) volume mapping for `n
 
 ## Run (watch) and develop 
 
-1. under **/infra-front** run  
+1. under **/infra-front** run (`--springboard` defaults to `recette`) :
     ```bash
     ./build.sh --springboard=yourSpringboard install
     ./build.sh --springboard=yourSpringboard watch
